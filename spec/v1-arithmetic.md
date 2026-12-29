@@ -1,6 +1,6 @@
 # Proposed v1 integer arithmetic extension
 
-Status: proposal; not implemented or qualified. Version 0 remains unchanged.
+Status: experimental, implemented in the reference toolchain and both native backends. Version 0 remains unchanged.
 Version 1 uses header ATAB followed by byte 1. Existing opcodes retain semantics.
 
 | Opcode | Operation |

@@ -1,6 +1,6 @@
-# Proposed v4 tenant memory profile
+# v4 tenant memory
 
-Status: PROPOSED. Only the TenantVm embedding of v3 is implemented, in the Cranelift backend. v0–v3 are unchanged. The tenant security contract is the [AttoAssembly tenant profile](https://github.com/atto-lang/atto-spec/blob/main/proposals/attoassembly-tenant-profile-v1.md) in atto-spec. This document covers memory layout, access lowering and traps.
+Status: PARTLY IMPLEMENTED. The Cranelift backend implements regions of 256 bytes to 1 MiB with four-byte accesses, for [v4 modules](v4-tenant.md) and for v3 programs embedded in TenantVm. Static displacements, other widths and atomics are proposals. v0–v3 are unchanged. The tenant security contract is the [AttoAssembly tenant profile](https://github.com/atto-lang/atto-spec/blob/main/proposals/attoassembly-tenant-profile-v1.md) in atto-spec. This document covers memory layout, access lowering and traps.
 
 ## Host runtime
 
@@ -8,7 +8,7 @@ v4 runs in the existing TenantVm runtime in [atto-source.llvm](https://github.co
 
 Its [guest ABI](https://github.com/atto-lang/atto-source.llvm/blob/main/src/main/cpp/oreslang/runtime/TenantVmGuestAbi.h) states an addressing rule and says that it does not enforce it. Enforcing it is the job of AttoAssembly: the validator admits only offsets, and the compiler emits only confined accesses.
 
-The Cranelift backend can already compile v3 programs to that ABI. Each program gets 256 bytes of its actor's state region, which persist between turns.
+The Cranelift backend compiles v3 and v4 programs to that ABI. A program's memory is part of its actor's state region and persists between turns. v3 programs get 256 bytes.
 
 ## Regions
 
@@ -65,15 +65,15 @@ Existing status values keep their meaning. The TenantVm embedding returns the ne
 | Status | Meaning |
 | --- | --- |
 | 6 | Misaligned atomic access |
-| 7 | Invalid table index or capability handle |
+| 7 | Invalid table index or capability handle. Implemented for actor slots |
 
 The runtime interrupts the carrier to enforce deadlines and kills, so compiled code needs no polling. A turn can therefore end between any two instructions. State that must survive needs a commit that a kill cannot tear.
 
-## Before this can be implemented
+## Still open
 
-- Wire encoding for regions, displacements, wider types and general loops.
+- Wire encoding for displacements and wider types.
 - The atomic instruction set.
-- Input longer than one word, and host calls for send, spawn, allocate and free.
+- Input longer than one word, and host calls to allocate and free.
 - Parallel turns of one actor in TenantVm.
 - Whether a trapped turn rolls back its stores. Today they remain.
 - Measured cost of the mask against guard-fault checking on x86-64 and ARM64.

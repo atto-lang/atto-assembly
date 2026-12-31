@@ -1,10 +1,10 @@
 # v4 tenant memory
 
-Status: PARTLY IMPLEMENTED. The Cranelift backend implements regions of 256 bytes to 1 MiB with four-byte accesses, for [v4 modules](v4-tenant.md) and for v3 programs embedded in TenantVm. Static displacements, other widths and atomics are proposals. v0–v3 are unchanged. The tenant security contract is the [AttoAssembly tenant profile](https://github.com/atto-lang/atto-spec/blob/main/proposals/attoassembly-tenant-profile-v1.md) in atto-spec. This document covers memory layout, access lowering and traps.
+Status: PARTLY IMPLEMENTED. The Cranelift backend implements regions of 256 bytes to 1 MiB with four-byte accesses, for [v4](v4-tenant.md) and [v5](v5-tenant.md) modules and for v3 programs embedded in TenantVm. v5 adds four-byte atomics. Static displacements and other widths are proposals. v0–v3 are unchanged. The tenant security contract is the [AttoAssembly tenant profile](https://github.com/atto-lang/atto-spec/blob/main/proposals/attoassembly-tenant-profile-v1.md) in atto-spec. This document covers memory layout, access lowering and traps.
 
 ## Host runtime
 
-v4 runs in the existing TenantVm runtime in [atto-source.llvm](https://github.com/atto-lang/atto-source.llvm/blob/main/src/main/cpp/oreslang/runtime/TenantVm.hpp). It does not define a second one. That runtime already provides, per tenant, a private 4 GiB window, more than 8 GiB of guard, quotas, parallel turns across actors, and termination of a running guest.
+v4 runs in the existing TenantVm runtime in [atto-source.llvm](https://github.com/atto-lang/atto-source.llvm/blob/main/src/main/cpp/oreslang/runtime/TenantVm.hpp). It does not define a second one. That runtime already provides, per tenant, a private 4 GiB window, more than 8 GiB of guard, quotas, parallel turns across and within actors, and termination of a running guest.
 
 Its [guest ABI](https://github.com/atto-lang/atto-source.llvm/blob/main/src/main/cpp/oreslang/runtime/TenantVmGuestAbi.h) states an addressing rule and says that it does not enforce it. Enforcing it is the job of AttoAssembly: the validator admits only offsets, and the compiler emits only confined accesses.
 
@@ -45,7 +45,7 @@ address  = cage + region + (zext64(o) & (size - 1)) + c
 
 ## Parallel access
 
-An ordinary actor may run turns in parallel with itself, so two carriers may access one region at once. TenantVm does not do this yet: it runs different actors in parallel, and one turn at a time per actor. These rules apply once it does. The Atto compiler prevents conflicting access with `critical-read` and `critical-write`. The validator cannot assume that, because a hostile module need not come from the Atto compiler. Races must therefore be harmless to the host:
+An ordinary actor may run turns in parallel with itself, so two carriers may access one region at once. TenantVm does this for modules that ask for it, which [v5](v5-tenant.md) modules do by default. v3 and v4 actors run one turn at a time. The Atto compiler prevents conflicting access with `critical-read` and `critical-write`. The validator cannot assume that, because a hostile module need not come from the Atto compiler. Races must therefore be harmless to the host:
 
 - A racing load returns some mix of bytes stored in that region. It is never undefined behavior.
 - Each guest load executes once and its value is then fixed. A backend must not reload an offset between check and access. LLVM lowering cannot use plain non-atomic loads and stores for this memory, because a race on them yields an undefined value.
@@ -60,11 +60,11 @@ Function tables and capability handles use the same rule: power-of-two size, che
 
 ## Traps
 
-Existing status values keep their meaning. The TenantVm embedding returns the negated status, and uses 4 for input that is not four bytes and 5 for no room to reply. Proposed additions:
+Existing status values keep their meaning. The TenantVm embedding returns the negated status, and uses 4 for input that is not four bytes and 5 for no room to reply. Additions:
 
 | Status | Meaning |
 | --- | --- |
-| 6 | Misaligned atomic access |
+| 6 | Misaligned atomic access. Implemented in v5 |
 | 7 | Invalid table index or capability handle. Implemented for actor slots |
 
 The runtime interrupts the carrier to enforce deadlines and kills, so compiled code needs no polling. A turn can therefore end between any two instructions. State that must survive needs a commit that a kill cannot tear.
@@ -72,8 +72,7 @@ The runtime interrupts the carrier to enforce deadlines and kills, so compiled c
 ## Still open
 
 - Wire encoding for displacements and wider types.
-- The atomic instruction set.
+- Atomics of other widths, weaker orderings, and an instruction that waits without running.
 - Input longer than one word, and host calls to allocate and free.
-- Parallel turns of one actor in TenantVm.
 - Whether a trapped turn rolls back its stores. Today they remain.
 - Measured cost of the mask against guard-fault checking on x86-64 and ARM64.

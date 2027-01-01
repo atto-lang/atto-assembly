@@ -1,6 +1,6 @@
 # Proposed v7 tenant modules
 
-Status: PROPOSAL. Nothing implements it yet.
+Status: PROPOSAL. The validator and both backends implement it in open pull requests.
 
 v7 is [v6](v6-calls.md) plus what an ordinary Atto actor needs: 64-bit integers that trap on overflow, messages and replies of eight bytes, and state that a restart keeps. Like v6 it runs only inside a tenant VM, in the one Atto OS process that all tenants share. It is provisional, and AttoAssembly is not yet an approved format for untrusted code.
 
@@ -65,9 +65,9 @@ A kill can land between any two instructions, so the state must never be half wr
 - two copies of the state, each K bytes and then the slots if the program uses any.
 
 1. Before anything else, check the length of the message and that the reply fits. A turn must not find out after its commit that it cannot reply.
-2. Read the version V. If it is 0, the state is zero. Otherwise it is copy V mod 2. Load it in every turn, not only after a restart, because the turn before may have trapped.
+2. Read the version V. The state is copy V mod 2. Before the first commit that is copy 0, which nothing has written yet, so it is zero. Load it in every turn, not only after a restart, because the turn before may have trapped.
 3. Run the turn.
-4. Let N be V + 1, or 2 if that is 0. So V never becomes 0 again, and N mod 2 is always the other copy. Write the state to copy N mod 2.
+4. Let N be V + 1, or 2 if that is 0. N mod 2 is always the other copy, and V never becomes 0 again. Write the state to copy N mod 2.
 5. Call the host's `commit` with the place of the version and N. It stores N and releases the turn's messages in one step, as seen by a kill.
 6. Write the reply and return.
 

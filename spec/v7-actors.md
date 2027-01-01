@@ -44,6 +44,15 @@ Tag 02 is i64, for parameters, locals and results. The validator now keeps the t
 
 43 pushes a value of the message type. The entry may return an i32 or an i64. 41 sends an i32 or an i64, whichever is on the stack. The host copies the bytes, and a receiver of the other type fails that turn with status 4.
 
+## Failures
+
+A turn fails as in v6, but what happens then is different:
+
+- A message of the wrong length, and a reply that does not fit, still end the turn with status 4 and 5. The actor goes on, because its program has not run.
+- Every other trap makes the host end the turn and restart the actor, as it does when a turn takes too long. An actor that fails too often in a short time is ended for good, and its tenant goes on. The status numbers in this document name the cause. A caller only learns that the actor restarted.
+
+Up to v6 a trap came back as an error and the actor never restarted, so nothing ended one that always fails.
+
 ## Kept state
 
 K is a multiple of 8, at most the memory size and at most 4,096. The first K bytes of the memory, and the 16 actor slots, are the actor's state.
@@ -51,7 +60,7 @@ K is a multiple of 8, at most the memory size and at most 4,096. The first K byt
 Every v7 turn commits, also with K of 0:
 
 - A turn that returns normally commits its state, together with the messages it sent and the actors it started and stopped.
-- A turn that traps or is ended by the host commits nothing. Its messages are not delivered, the actors it started end, and those it stopped go on. The next turn sees the state as it was after the last commit, whether or not the actor restarted in between.
+- A turn that traps or is ended by the host commits nothing. Its messages are not delivered, the actors it started end, and those it stopped go on. The next turn sees the state as it was after the last commit.
 - Before the first commit the state is zero, and every slot is empty.
 - The rest of the memory is zero at the start of every turn.
 
@@ -65,7 +74,7 @@ A kill can land between any two instructions, so the state must never be half wr
 - two copies of the state, each K bytes and then the slots if the program uses any.
 
 1. Before anything else, check the length of the message and that the reply fits. A turn must not find out after its commit that it cannot reply.
-2. Read the version V. The state is copy V mod 2. Before the first commit that is copy 0, which nothing has written yet, so it is zero. Load it in every turn, not only after a restart, because the turn before may have trapped.
+2. Read the version V. The state is copy V mod 2. Before the first commit that is copy 0, which nothing has written yet, so it is zero. Load it in every turn. The rest of the memory has to be cleared in every turn too.
 3. Run the turn.
 4. Let N be V + 1, or 2 if that is 0. N mod 2 is always the other copy, and V never becomes 0 again. Write the state to copy N mod 2.
 5. Call the host's `commit` with the place of the version and N. It stores N and releases the turn's messages in one step, as seen by a kill.

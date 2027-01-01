@@ -42,20 +42,36 @@ Tag 02 is i64, for parameters, locals and results. The validator now keeps the t
 
 74 and 75 trap with status 3 if the offset is above the memory size minus 8. The mask is the same as for four bytes, and the padding after a region must have room for eight.
 
-43 pushes a value of the message type. 41 sends an i32 or an i64, whichever is on the stack. The host copies the bytes, and a receiver of the other type fails that turn with status 4.
+43 pushes a value of the message type. The entry may return an i32 or an i64. 41 sends an i32 or an i64, whichever is on the stack. The host copies the bytes, and a receiver of the other type fails that turn with status 4.
 
 ## Kept state
 
-K is a multiple of 8, at most the memory size and at most 4,096. The first K bytes of the memory are the actor's state.
+K is a multiple of 8, at most the memory size and at most 4,096. The first K bytes of the memory, and the 16 actor slots, are the actor's state.
 
-- A turn that returns normally commits them, together with the messages it sent and the actors it started and stopped.
-- A turn that traps commits nothing. The next turn sees the state as it was after the last commit, and the turn's messages are not delivered.
-- After a restart the state is the last committed one. The rest of the memory is zero.
-- The rest of the memory is also zero at the start of every turn.
+Every v7 turn commits, also with K of 0:
 
-A kill can land between any two instructions. The compiler must therefore write the state to a second copy and then switch to it with the host's `commit`, so that the state is never half written.
+- A turn that returns normally commits its state, together with the messages it sent and the actors it started and stopped.
+- A turn that traps or is ended by the host commits nothing. Its messages are not delivered, the actors it started end, and those it stopped go on. The next turn sees the state as it was after the last commit, whether or not the actor restarted in between.
+- Before the first commit the state is zero, and every slot is empty.
+- The rest of the memory is zero at the start of every turn.
 
-K greater than 0 needs turn mode 01, serial. Overlapping turns would need a rule for which of them commits what, and that is left open. K of 0 keeps the rules of v6.
+K greater than 0 needs turn mode 01, serial. In mode 00 turns overlap and share the memory and the actor slots, as in v6. Those are not kept, and a turn that fails leaves the changes it made there. What it sent, started and stopped is still undone.
+
+### How a backend commits
+
+A kill can land between any two instructions, so the state must never be half written. The stored bytes of a serial actor lie outside the guest's memory and hold
+
+- a 32-bit version, zero at first, and 4 bytes of padding,
+- two copies of the state, each K bytes and then the slots if the program uses any.
+
+1. Before anything else, check the length of the message and that the reply fits. A turn must not find out after its commit that it cannot reply.
+2. Read the version V. If it is 0, the state is zero. Otherwise it is copy V mod 2. Load it in every turn, not only after a restart, because the turn before may have trapped.
+3. Run the turn.
+4. Let N be V + 1, or 2 if that is 0. So V never becomes 0 again, and N mod 2 is always the other copy. Write the state to copy N mod 2.
+5. Call the host's `commit` with the place of the version and N. It stores N and releases the turn's messages in one step, as seen by a kill.
+6. Write the reply and return.
+
+A guest chooses neither K nor the place of a copy. Both are constants in the compiled code.
 
 ## Not in v7
 

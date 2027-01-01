@@ -28,4 +28,4 @@ If any check fails, compile the programs again.
 
 The key is not a signature. Anyone who can write a library can copy a key into it. The digest record is what stops a forged library. The key catches a genuine library used in the wrong place: another tenant's, one from an older compiler, or one for a different CPU.
 
-The [Cranelift backend](https://github.com/atto-lang/atto-assembly-aot.cranelift) implements this. The LLVM backend does not.
+The [Cranelift backend](https://github.com/atto-lang/atto-assembly-aot.cranelift) and the [LLVM backend](https://github.com/atto-lang/atto-assembly-aot.llvm) implement this. The LLVM backend uses a clang that the host supplies, so part 2 also covers its version.

@@ -2,7 +2,7 @@
 
 v4 is v3 plus a declared memory size, loops and actor calls. It runs only inside a tenant VM. All tenant VMs share the one Atto OS process, so the rules below are what separates tenants, not a process boundary. The profile is provisional: AttoAssembly is not yet an approved format for untrusted code. The [tenant profile](https://github.com/atto-lang/atto-spec/blob/main/proposals/attoassembly-tenant-profile-v1.md) lists what is still missing.
 
-The [validator](https://github.com/atto-lang/atto-assembly-validator.rs) and the [Cranelift backend](https://github.com/atto-lang/atto-assembly-aot.cranelift) implement it. The LLVM backend does not.
+The [validator](https://github.com/atto-lang/atto-assembly-validator.rs), the [Cranelift backend](https://github.com/atto-lang/atto-assembly-aot.cranelift) and the [LLVM backend](https://github.com/atto-lang/atto-assembly-aot.llvm) implement it.
 
 ## Wire format
 

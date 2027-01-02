@@ -21,7 +21,7 @@ Everything not mentioned here is as in v8. The version byte is 09. The header go
 7. the start byte: 00, 01 and the words, or 02, the words, and the log2 of the most bytes of the tail, 06 to 10,
 8. the function count, 1 to 64.
 
-K and L above 0 need turn mode 01, serial, as does a start step. The start step and the entry may each have 16,384 steps with all calls expanded.
+The limits of 4 and 7 may not be above S, because such a tail has to fit in the memory of a turn. K and L above 0 need turn mode 01, serial, as does a start step. The start step and the entry may each have 16,384 steps with all calls expanded.
 
 ## Memory of a turn
 

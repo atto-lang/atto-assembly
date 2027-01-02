@@ -84,4 +84,4 @@ A guest chooses neither K nor the place of a copy. Both are constants in the com
 
 ## Not in v7
 
-Strings, records and references in messages, recursion, suspending turns, and replies to an actor that sent a message. A compiler from Atto must refuse a program that needs them, and say which part it refuses.
+Strings, records and references in messages, recursion, suspending turns, and replies to an actor that sent a message. A compiler from Atto must refuse a program that needs them, and say which part it refuses. [v8](v8-words.md) adds messages with several words and references in them, a start step and starting an actor with arguments.

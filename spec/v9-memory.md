@@ -1,6 +1,6 @@
 # Experimental v9 tenant modules: memory of a turn, strings and arrays
 
-Status: DRAFT. The [validator](https://github.com/atto-lang/atto-assembly-validator.rs) checks it, and the backends are being written. v9 is [v8](v8-words.md) plus values of a size that only the running program knows: text, bytes and arrays, in messages, replies and state. Like v8 it runs only inside a tenant VM, in the one Atto OS process that all tenants share, and AttoAssembly is not yet an approved format for untrusted code.
+Status: DRAFT. The [validator](https://github.com/atto-lang/atto-assembly-validator.rs) checks it, and both backends compile it to the same behaviour in the real tenant VM. v9 is [v8](v8-words.md) plus values of a size that only the running program knows: text, bytes and arrays, in messages, replies and state. Like v8 it runs only inside a tenant VM, in the one Atto OS process that all tenants share, and AttoAssembly is not yet an approved format for untrusted code.
 
 ## Why
 
@@ -49,7 +49,7 @@ All of these numbers are i64, and so are the offsets of 30, 31, 74 and 75. A neg
 A message, the arguments of a start step, a reply and the state each have words, and may also have a tail: any number of bytes after the words.
 
 - When a turn starts, the tail of its message is at offset 0 of its memory, and M is its length, rounded up to a multiple of 8. In the start step it is the tail of the arguments.
-- Bit 17 of the shape word says that there is a tail. It may be empty. A message with the bit for a module that declares no tail, or one without it for a module that does, ends with status 4. So does a tail longer than S.
+- Bit 17 of the shape word says that there is a tail. It may be empty. A message with the bit for a module that declares no tail, or one without it for a module that does, ends with status 4. So does a tail longer than S, and such a message does not run the start step either.
 
 | Opcode | Effect |
 | --- | --- |

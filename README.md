@@ -46,6 +46,9 @@ ownership-aware, capability-secured and durable computation.
 - Standard WebAssembly remains independently supported.
 - AttoAssembly is an optional target, not a mandatory compiler IR.
 
+The requirements for running untrusted tenants, with the evidence and the gaps of each, are in
+[spec/safety-evidence.md](spec/safety-evidence.md).
+
 ## Initial specification proposals
 
 - https://github.com/atto-lang/atto-spec/pull/1016

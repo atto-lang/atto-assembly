@@ -86,6 +86,12 @@ Arguments and messages can have the same words. Bit 16 keeps them apart.
 | Parameters and locals of a function | 64 |
 | Steps of the start step, and of the entry, with all calls expanded | 4,096 each |
 | Stack frame of a turn | 64 KiB |
+| Size of a module | 64 KiB |
+| Functions | 16 |
+| Values that are live at one time, with all calls expanded | 256 |
+| Blocks inside each other | 32 |
+
+Most of these are as in v7. They are checked before a backend sees the code, so a compiler fault that needs a very large function cannot be reached. There is no jump table. A backend refuses a turn whose stack frame is too large, because only it knows the size.
 
 ## Not in v8
 

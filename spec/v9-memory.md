@@ -49,7 +49,7 @@ All of these numbers are i64, and so are the offsets of 30, 31, 74 and 75. A neg
 A message, the arguments of a start step, a reply and the state each have words, and may also have a tail: any number of bytes after the words.
 
 - When a turn starts, the tail of its message is at offset 0 of its memory, and M is its length, rounded up to a multiple of 8. In the start step it is the tail of the arguments.
-- Bit 17 of the shape word says that there is a tail. It may be empty. A message with the bit for a module that declares no tail, or one without it for a module that does, ends with status 4. So does a tail longer than S, and such a message does not run the start step either.
+- Bit 17 of the shape word says that there is a tail. It may be empty. A message with the bit for a module that declares no tail, or one without it for a module that does, ends with status 4. So does a tail longer than S. After a restart the start step may have run by then.
 
 | Opcode | Effect |
 | --- | --- |
